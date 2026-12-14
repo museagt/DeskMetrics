@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeskMetrics — Windows 11 輕量桌面系統資源浮動小工具</title>
+  <meta name="description" id="metaDesc" content="對齊 Windows 資源監視器的輕量級桌面系統資源 Widget，即時顯示 CPU、磁碟、網路與記憶體，支援釘選最上層、貼齊桌面與系統深淺主題。" />
+  <link rel="canonical" href="https://museagt.github.io/DeskMetrics/" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="DeskMetrics — Windows 11 Desktop System Resource Widget" />
+  <meta property="og:description" content="Lightweight Windows 11 desktop telemetry widget for CPU, Disk, Network & Memory with Always-on-Top pinning, desktop docking, and OS-aware Light/Dark themes." />
+  <meta property="og:url" content="https://museagt.github.io/DeskMetrics/" />
+  <meta property="og:image" content="https://museagt.github.io/DeskMetrics/assets/preview-dark.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="DeskMetrics" width="28" height="28" />
+        <span>DeskMetrics</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" data-i18n="nav.features">特色功能</a>
+        <a href="#controls" data-i18n="nav.controls">操作手勢</a>
+        <a href="#security" data-i18n="nav.security">安全與驗證</a>
+        <a href="#faq" data-i18n="nav.faq">常見問題</a>
+        <button type="button" id="langToggle" class="lang-btn" aria-label="Switch Language">EN / 繁中</button>
+        <a class="nav-gh" href="https://github.com/museagt/DeskMetrics" target="_blank" rel="noopener noreferrer" data-i18n="nav.github">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="badge-row">
+            <span class="badge-pill" data-i18n="hero.badge">Windows 11 / 10 x64 • 免管理員權限</span>
+            <span id="releaseVersionBadge" class="version-pill">v1.0.0</span>
+          </div>
+          <h1 data-i18n="hero.title">把即時系統資源監視器，直接釘選在桌面上</h1>
+          <p class="hero-sub" data-i18n="hero.subtitle">單一極輕量執行檔、零外部相依。即時追蹤 CPU、磁碟、網路與記憶體，自由切換「釘選最上層不被遮蔽」或「貼齊桌面防 Win+D 縮小」。</p>
+
+          <div class="cta-group">
+            <a id="downloadMsiBtn" class="btn btn-primary" href="https://github.com/museagt/DeskMetrics/releases/latest" target="_blank" rel="noopener noreferrer">
+              <span class="btn-title" data-i18n="cta.msiTitle">下載安裝版 (.msi)</span>
+              <span class="btn-sub" data-i18n="cta.msiSub">WiX Per-User • 免 UAC</span>
+            </a>
+            <a id="downloadZipBtn" class="btn btn-secondary" href="https://github.com/museagt/DeskMetrics/releases/latest" target="_blank" rel="noopener noreferrer">
+              <span class="btn-title" data-i18n="cta.zipTitle">下載可攜版 (.zip)</span>
+              <span class="btn-sub" data-i18n="cta.zipSub">免安裝 • 解壓即用</span>
+            </a>
+          </div>
+
+          <p class="cta-meta">
+            <a href="https://github.com/museagt/DeskMetrics/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="cta.checksums">查看 SHA256SUMS.txt 與建置來源證明</a>
+            <span aria-hidden="true">•</span>
+            <span data-i18n="cta.requirements">.NET Framework 4.8（Windows 內建）</span>
+          </p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="preview-tabs" role="tablist" aria-label="Widget Preview Modes">
+            <button type="button" class="preview-tab active" data-mode="dark" data-i18n="preview.dark">深色波形圖</button>
+            <button type="button" class="preview-tab" data-mode="compact" data-i18n="preview.compact">精簡數值</button>
+            <button type="button" class="preview-tab" data-mode="light" data-i18n="preview.light">淺色主題</button>
+          </div>
+          <button type="button" id="previewZoomBtn" class="preview-frame" aria-label="Enlarge preview">
+            <img id="heroPreviewImg" src="assets/preview-dark.png" alt="DeskMetrics real-time telemetry preview" />
+            <span class="zoom-hint" data-i18n="preview.zoom">點擊放大檢視</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <h2 class="section-title" data-i18n="features.heading">核心功能</h2>
+        <div class="cards-6">
+          <article class="card">
+            <h3 data-i18n="feat1.title">對齊 Windows 資源監視器</h3>
+            <p data-i18n="feat1.desc">CPU 使用率採用 % Processor Utility 與最大頻率 %，磁碟以 100% - Idle 換算啟用時間，數值與系統監視器一致。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="feat2.title">4 大資源自由勾選顯示</h3>
+            <p data-i18n="feat2.desc">CPU、磁碟、網路、記憶體可單獨開關；配有 4 段 LED 動態小圖示與自動縮放雙線示波器波形圖。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="feat3.title">釘選最上層 / 貼齊桌面</h3>
+            <p data-i18n="feat3.desc">一鍵切換 HWND_TOPMOST 永遠浮於最前不被遮住，或貼附桌面宿主層並攔截 Win+D 保持可見。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="feat4.title">8 向邊框自由縮放</h3>
+            <p data-i18n="feat4.desc">上、下、左、右四邊與四角皆可拖曳調整尺寸；波形圖模式列高會隨視窗高度等比例自動延展。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="feat5.title">跟隨系統深淺主題 & 透明度</h3>
+            <p data-i18n="feat5.desc">即時偵測 Windows 11 AppsUseLightTheme 自動切換深淺色外觀，並支援 30%–100% 不透明度微調。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="feat6.title">極低資源耗用</h3>
+            <p data-i18n="feat6.desc">凍結畫筆、精簡模式跳過波形複製、30 秒介面卡快取與非同步效能計數器初始化，實測平均 CPU 耗用低於 0.1%。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="controls" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title" data-i18n="controls.heading">快速操作一覽</h2>
+        <div class="strip-grid">
+          <div class="strip-item">
+            <kbd>📌</kbd>
+            <span data-i18n="ctrl1.text">切換「釘選最上層 / 貼齊桌面」</span>
+          </div>
+          <div class="strip-item">
+            <kbd>▤</kbd>
+            <span data-i18n="ctrl2.text">切換「波形圖模式 / 精簡數值模式」</span>
+          </div>
+          <div class="strip-item">
+            <kbd data-i18n="ctrl3.key">右鍵選單</kbd>
+            <span data-i18n="ctrl3.text">快速勾選 4 項指標、不透明度、滑鼠穿透與開機啟動</span>
+          </div>
+          <div class="strip-item">
+            <kbd data-i18n="ctrl4.key">系統匣</kbd>
+            <span data-i18n="ctrl4.text">解除滑鼠穿透鎖定、重設右上角位置、開啟設定</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section">
+      <div class="container">
+        <h2 class="section-title" data-i18n="security.heading">安全與透明建置</h2>
+        <div class="cards-3">
+          <article class="card">
+            <h3 data-i18n="sec1.title">100% 本機執行・零遙測</h3>
+            <p data-i18n="sec1.desc">完全無網路遙測、不上傳任何系統或個人資料；所有設定與錯誤紀錄僅儲存於本機 %AppData%\DeskMetrics。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="sec2.title">公開 CI 與建置來源證明</h3>
+            <p data-i18n="sec2.desc">所有官方 .msi 與 .zip 皆透過 GitHub Actions 自動編譯，並隨附 SHA256SUMS.txt 與 Build Provenance Attestation。</p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="sec3.title">系統安全強化</h3>
+            <p data-i18n="sec3.desc">以標準使用者權限 (asInvoker) 執行、強制載入 System32 P/Invoke 防止 DLL 劫持，並具備單一執行個體與設定檔大小上限防護。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title" data-i18n="faq.heading">常見問題</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary data-i18n="faq1.q">為什麼開啟「滑鼠穿透鎖定」後點不到小工具？該如何解除？</summary>
+            <p data-i18n="faq1.a">開啟滑鼠穿透（WS_EX_TRANSPARENT）是為了避免操作其他視窗時誤觸。只需在 Windows 右下角系統匣找到 DeskMetrics 圖示按右鍵，取消勾選「滑鼠穿透鎖定」即可恢復操作。</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq2.q">需要安裝管理員權限或額外 .NET 執行檔嗎？</summary>
+            <p data-i18n="faq2.a">不需要。Windows 10 / 11 已內建 .NET Framework 4.8，且 MSI 安裝檔採用 Per-User 範圍安裝至個人目錄，不會跳出 UAC 系統管理員提示。</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq3.q">下載時看到 Microsoft Defender SmartScreen 提示怎麼辦？</summary>
+            <p data-i18n="faq3.a">新發布的獨立開源程式在累積足夠下載信譽前可能會出現提醒。建議核對 Release 頁面附帶的 SHA256SUMS.txt 雜湊值，或直接使用 Build.bat 從 GitHub 公開原始碼自行編譯。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p data-i18n="footer.copy">DeskMetrics • 以 MIT 授權條款開源釋出</p>
+      <div class="footer-links">
+        <a href="https://github.com/museagt/DeskMetrics" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/museagt/DeskMetrics/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/museagt/DeskMetrics/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Enlarged screenshot">
+    <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Close">✕</button>
+    <img id="lightboxImg" src="assets/preview-dark.png" alt="DeskMetrics enlarged preview" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
