@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="DeskMetrics"
+           Manufacturer="DeskMetrics Contributors"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="C179D2F1-0D6E-4E74-913E-550844B874DF"
+           Scope="perUser"
+           Language="1033"
+           Codepage="65001">
+
+    <SummaryInformation Description="DeskMetrics Windows 11 Desktop System Resource Widget Installer" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  AllowSameVersionUpgrades="yes" />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- All Source/SourceFile paths are relative to repository root (paired with wix build -b .) -->
+    <Icon Id="AppIcon.exe" SourceFile="assets\DeskMetrics.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+
+    <util:CloseApplication Id="CloseDeskMetrics"
+                           Target="DeskMetrics.exe"
+                           CloseMessage="yes"
+                           EndSessionMessage="yes"
+                           Timeout="5"
+                           RebootPrompt="no"
+                           TerminateProcess="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="DeskMetrics" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppStartMenuFolder" Name="DeskMetrics" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="MainFeature" Title="DeskMetrics" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcutComp" />
+      <ComponentRef Id="DesktopShortcutComp" />
+    </Feature>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="MainExeComp" Guid="48524450-50EC-4A79-8BF4-BAEDA720B5E7">
+        <File Id="MainExe" Source="DeskMetrics.exe" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\DeskMetrics\Installer" Name="MainExeInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="AppConfigComp" Guid="C0365162-2E3D-4DF5-B988-F70A6532A66B">
+        <File Id="AppConfigFile" Source="DeskMetrics.exe.config" />
+        <RegistryValue Root="HKCU" Key="Software\DeskMetrics\Installer" Name="AppConfigInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="LicenseComp" Guid="31A85F5F-D366-4921-81CA-CC641A1EE912">
+        <File Id="LicenseFile" Source="LICENSE" />
+        <RegistryValue Root="HKCU" Key="Software\DeskMetrics\Installer" Name="LicenseInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcutComp"
+               Directory="AppStartMenuFolder"
+               Guid="97CB4B34-1212-4ADE-B202-B592B4A0A2AC">
+      <Shortcut Id="StartMenuShortcut"
+                Name="DeskMetrics"
+                Target="[INSTALLFOLDER]DeskMetrics.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.exe" />
+      <RemoveFolder Id="RemoveStartMenuFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\DeskMetrics\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcutComp"
+               Directory="DesktopFolder"
+               Guid="DCE1B244-8833-46EA-8B73-7DFBF1A8C21E">
+      <Shortcut Id="DesktopShortcut"
+                Name="DeskMetrics"
+                Target="[INSTALLFOLDER]DeskMetrics.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.exe" />
+      <RegistryValue Root="HKCU" Key="Software\DeskMetrics\Installer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>

@@ -1,0 +1,145 @@
+name: Build and Release DeskMetrics
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and sync Version.txt
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $ver = (Get-Content Version.txt -Raw).Trim()
+          if ($env:EVENT_NAME -eq 'workflow_dispatch' -and -not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+            $ver = $env:INPUT_VERSION.Trim().TrimStart('v')
+          } elseif ($env:REF_TYPE -eq 'tag') {
+            $ver = $env:REF_NAME.Trim().TrimStart('v')
+          }
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid semantic version: '$ver' (expected X.Y.Z)"
+          }
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'Version.txt'), $ver, (New-Object System.Text.UTF8Encoding($false)))
+          "APP_VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Detect SignPath code signing configuration
+        shell: pwsh
+        env:
+          SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          $enabled = (-not [string]::IsNullOrWhiteSpace($env:SIGNPATH_TOKEN)) -and (-not [string]::IsNullOrWhiteSpace($env:SIGNPATH_ORG))
+          "SIGNPATH_ENABLED=$($enabled.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build Windows binary
+        shell: cmd
+        run: Build.bat
+
+      - name: Upload unsigned EXE for SignPath
+        id: upload-unsigned-exe
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-exe
+          path: DeskMetrics.exe
+
+      - name: Sign EXE via SignPath Foundation
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'deskmetrics' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: 'pe-executable'
+          github-artifact-id: ${{ steps.upload-unsigned-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed-exe
+
+      - name: Stage signed EXE
+        if: env.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item dist/signed-exe/DeskMetrics.exe DeskMetrics.exe -Force
+          Remove-Item dist/signed-exe -Recurse -Force
+
+      - name: Install WiX Toolset v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Per-User MSI Installer and Portable ZIP
+        shell: pwsh
+        run: |
+          $ver = $env:APP_VERSION
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+
+          $msiOut = "dist\DeskMetrics-$ver-x64.msi"
+          wix build Installer\DeskMetrics.wxs `
+            -arch x64 `
+            -b . `
+            -ext WixToolset.Util.wixext/5.0.2 `
+            -d ProductVersion=$ver `
+            -o $msiOut
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $stageDir = "dist\portable"
+          New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+          Copy-Item DeskMetrics.exe, DeskMetrics.exe.config, LICENSE, README.md $stageDir
+          $zipOut = "dist\DeskMetrics-$ver-x64-portable.zip"
+          Compress-Archive -Path "$stageDir\*" -DestinationPath $zipOut -Force
+          Remove-Item $stageDir -Recurse -Force
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $ver = $env:APP_VERSION
+          $files = Get-Item "dist\DeskMetrics-$ver-x64.msi", "dist\DeskMetrics-$ver-x64-portable.zip"
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($f.Name)"
+          }
+          [System.IO.File]::WriteAllLines((Resolve-Path dist).Path + "\SHA256SUMS.txt", $lines, (New-Object System.Text.UTF8Encoding($false)))
+
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/DeskMetrics-*.msi
+            dist/DeskMetrics-*-portable.zip
+            dist/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/DeskMetrics-*.msi
+            dist/DeskMetrics-*-portable.zip
+            dist/SHA256SUMS.txt
